@@ -34,7 +34,7 @@ p{margin:0}
 .side{display:grid;gap:18px;align-content:start}
 fieldset{border:0;margin:0;padding:0}
 legend{padding:0;margin-bottom:8px}
-.pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--panel);border-radius:14px;padding:4px}
+.pick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--panel);border-radius:14px;padding:4px}
 .pick label{position:relative;display:grid;place-items:center;min-height:44px;border-radius:11px;cursor:pointer}
 .pick input{position:absolute;opacity:0}
 .pick label:has(:checked){background:var(--ink);color:var(--bg)}
@@ -49,10 +49,14 @@ button:disabled{opacity:.45;cursor:default}
 .err{background:var(--panel);border-radius:14px;padding:14px;color:var(--hot)}
 .row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 0;border-top:2px solid var(--ink)}
 .row span{display:block;color:var(--soft);font-size:15px}
+ol a{color:inherit;font-weight:700}
 ol{margin:0 0 16px;padding-left:22px;display:grid;gap:8px}
 summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700;text-decoration:underline;text-underline-offset:4px}
 summary:focus-visible{outline:3px solid var(--hot)}
 details p{margin:4px 0 14px}
+.field{display:grid;gap:4px;margin:0 0 12px}
+.field input{font:inherit;width:100%;min-height:48px;border:2px solid var(--ink);border-radius:12px;padding:8px 12px;background:var(--panel);color:var(--ink)}
+.field input:focus-visible{outline:3px solid var(--hot)}
 @media(min-width:720px){main{grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:28px 48px;padding-top:40px}h1{grid-column:1/-1;font-size:44px}.frame{width:100%}}
 </style>
 </head>
@@ -74,6 +78,7 @@ details p{margin:4px 0 14px}
     <fieldset id="opts">
       <legend>Panjang setiap status</legend>
       <div class="pick">
+        <label><input type="radio" name="len" value="15" id="l15">15 saat</label>
         <label><input type="radio" name="len" value="30" id="l30">30 saat</label>
         <label><input type="radio" name="len" value="60" id="l60">60 saat</label>
         <label><input type="radio" name="len" value="90" id="l90" checked>90 saat</label>
@@ -89,11 +94,25 @@ details p{margin:4px 0 14px}
       <p class="info" id="saved" role="status"></p>
     </section>
     <section>
-      <h2>Terus ke Status</h2>
-      <ol>
-        <li>Tekan Kongsi, pilih WhatsApp.</li>
-        <li>Pilih My status, kemudian hantar.</li>
+      <h2>Naikkan ke Status</h2>
+      <ol id="viaBot" hidden>
+        <li>Tekan Hantar ke chat. Bot akan hantar video ke WhatsApp kau.</li>
+        <li><a id="chat" target="_blank" rel="noopener">Buka chat bot</a>, tekan lama video, Forward, pilih My status.</li>
+        <li>Kalau video tak sampai, hantar "hai" kepada bot dan cuba lagi. Bot hanya boleh hantar dalam 24 jam selepas mesej terakhir kau.</li>
       </ol>
+      <ol id="viaShare">
+        <li>Tekan Kongsi, pilih WhatsApp, kemudian My status.</li>
+        <li>Cara ini masih dimampatkan oleh WhatsApp. Sambungkan bot di bawah untuk guna Forward.</li>
+      </ol>
+      <details id="setup">
+        <summary>Sambungan bot</summary>
+        <form id="link">
+          <label class="field">Alamat Cloudflare<input id="url" type="url" placeholder="https://nama.workers.dev" autocomplete="off"></label>
+          <label class="field">Kunci<input id="key" type="password" autocomplete="off"></label>
+          <button>Simpan sambungan</button>
+          <p class="info" id="linked" role="status"></p>
+        </form>
+      </details>
     </section>
   </div>
 </main>
@@ -101,9 +120,20 @@ details p{margin:4px 0 14px}
 const LIB = './lib/mediabunny.mjs';
 const MAX_RATE = 11.32e6;  // video + audio, sama seperti versi Mac (fail 23.3 MB)
 const MAX_BYTES = 60e6;    // setiap bahagian
+const BOT_BYTES = 15.8e6;  // had video WhatsApp Cloud API ialah 16 MB
 const AUDIO_RATE = 96e3;
 
 const $ = id => document.getElementById(id);
+let bot = null;             // { url, key } bila bot disambungkan
+try { bot = JSON.parse(localStorage.getItem('sj-bot')); } catch {}
+
+// Meta minta profil Main untuk video yang dihantar oleh bot; penukar ini sentiasa minta High.
+if (window.VideoEncoder) {
+  const main = c => bot ? { ...c, codec: c.codec.replace(/^avc1\.[0-9a-f]{4}/i, 'avc1.4D00') } : c;
+  const supported = VideoEncoder.isConfigSupported.bind(VideoEncoder), configure = VideoEncoder.prototype.configure;
+  VideoEncoder.isConfigSupported = c => supported(main(c));
+  VideoEncoder.prototype.configure = function (c) { return configure.call(this, main(c)); };
+}
 const libReady = import(LIB);
 libReady.catch(() => fail('Tak dapat muatkan penukar video. Semak internet, kemudian buka semula.'));
 
@@ -122,7 +152,7 @@ function download(blob, name) {
 
 try {
   const old = JSON.parse(localStorage.getItem('sj') || '{}');
-  if ([30, 60, 90].includes(old.len)) $('l' + old.len).checked = true;
+  if ([15, 30, 60, 90].includes(old.len)) $('l' + old.len).checked = true;
   $('mute').checked = !!old.mute;
 } catch {}
 const options = () => ({ len: +document.querySelector('[name=len]:checked').value, mute: $('mute').checked });
@@ -139,7 +169,7 @@ function plan() {
   const { len, mute } = options();
   const count = Math.max(1, Math.ceil((meta.duration - 0.05) / len));
   const each = Math.min(len, meta.duration / count);
-  const rate = Math.min(MAX_RATE, MAX_BYTES * 8 * 0.95 / each) - (mute || !meta.audio ? 0 : AUDIO_RATE);
+  const rate = Math.min(MAX_RATE, (bot ? BOT_BYTES : MAX_BYTES) * 8 * 0.95 / each) - (mute || !meta.audio ? 0 : AUDIO_RATE);
   const side = rate >= 3.5e6 ? 1080 : 720;
   const k = Math.min(1, side / Math.min(meta.w, meta.h), side * 16 / 9 / Math.max(meta.w, meta.h));
   const even = v => Math.max(2, Math.round(v * k / 2) * 2);
@@ -218,7 +248,7 @@ $('go').addEventListener('click', async () => {
   try { awake = await navigator.wakeLock?.request('screen'); } catch {}
   try {
     const M = await libReady;
-    for (let i = 0; i < p.count; i++) {
+    for (let i = 0, rate = p.rate; i < p.count; i++) {
       const target = new M.BufferTarget();
       job = await M.Conversion.init({
         input: await open(file),
@@ -226,7 +256,7 @@ $('go').addEventListener('click', async () => {
         tracks: 'primary',
         trim: { start: i * p.each, end: Math.min(meta.duration, (i + 1) * p.each) },
         video: {
-          codec: 'avc', width: p.w, height: p.h, fit: 'contain', bitrate: p.rate,
+          codec: 'avc', width: p.w, height: p.h, fit: 'contain', bitrate: Math.round(rate),
           frameRate: meta.fps > 31 ? 30 : undefined,
           keyFrameInterval: 2, forceTranscode: true, allowTransformationMetadata: false,
         },
@@ -245,6 +275,9 @@ $('go').addEventListener('click', async () => {
       };
       if (stopped) throw new Error('batal');
       await job.execute();
+      if (bot && target.buffer.byteLength > BOT_BYTES) {   // pengekod terlebih; ulang bahagian ini
+        rate *= BOT_BYTES / target.buffer.byteLength * 0.95; i--; continue;
+      }
       addResult(new Blob([target.buffer], { type: 'video/mp4' }), `${base}-status${p.count > 1 ? '-' + (i + 1) : ''}.mp4`, p);
     }
     segments(p.count, p.count);
@@ -264,9 +297,15 @@ function addResult(blob, name, p) {
   text.textContent = name;
   sub.textContent = `${p.w}×${p.h}, ${mb(blob.size)}`;
   text.append(sub);
-  b.textContent = saver ? 'Kongsi' : 'Muat turun';
+  b.textContent = bot ? 'Hantar ke chat' : saver ? 'Kongsi' : 'Muat turun';
   b.addEventListener('click', async () => {
     $('saved').textContent = '';
+    if (bot) {
+      b.disabled = true; b.textContent = 'Menghantar…';
+      try { await callBot('/hantar', blob); b.textContent = 'Dihantar'; $('saved').textContent = 'Buka chat bot dalam WhatsApp, kemudian Forward ke My status.'; }
+      catch (x) { b.textContent = 'Cuba lagi'; b.disabled = false; $('saved').textContent = x.message; }
+      return;
+    }
     if (!saver) return download(blob, name);
     b.disabled = true;
     try { await saver(blob, name); $('saved').textContent = 'Dah dikongsi. Semak Status dalam WhatsApp.'; }
@@ -277,6 +316,41 @@ function addResult(blob, name, p) {
   $('list').append(row);
   $('done').hidden = false;
 }
+async function callBot(path, body, to = bot) {
+  let r;
+  try { r = await fetch(new URL(path, to.url), { method: 'POST', body, headers: { 'x-kunci': to.key, 'content-type': 'video/mp4' } }); }
+  catch { throw new Error('Tak dapat hubungi Cloudflare. Semak internet dan alamat.'); }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.ralat || 'Penghantaran gagal (' + r.status + ').');
+  return j;
+}
+function showBot() {
+  if (bot?.phone) $('chat').href = 'https://wa.me/' + bot.phone + '?text=hai'; else $('chat').removeAttribute('href');
+  $('viaBot').hidden = !bot; $('viaShare').hidden = !!bot;
+  if (!meta && !busy) $('info').textContent = bot ? 'Video ditukar dalam telefon ini. Bila kau tekan hantar, ia lalu Cloudflare dan Meta ke chat kau.' : 'Video ditukar dalam telefon ini sahaja. Tiada apa dimuat naik.';
+  $('url').value = bot?.url || ''; $('key').value = bot?.key || '';
+  showPlan();
+}
+$('link').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (busy) return;
+  const next = { url: $('url').value.trim(), key: $('key').value.trim() };
+  if (!next.url && !next.key) {
+    bot = null; try { localStorage.removeItem('sj-bot'); } catch {}
+    $('linked').textContent = 'Sambungan dibuang.';
+  } else {
+    $('linked').textContent = 'Menyemak…';
+    try {
+      if (!next.url.startsWith('https://') || !next.key) throw new Error('Isi alamat https dan kunci.');
+      next.phone = (await callBot('/semak', null, next)).bot || '';
+    } catch (x) { $('linked').textContent = x.message; return; }
+    bot = next; try { localStorage.setItem('sj-bot', JSON.stringify(bot)); } catch {}
+    $('linked').textContent = 'Bersambung. Tukar video semula untuk hantar melalui bot.';
+  }
+  $('done').hidden = true; $('list').replaceChildren();
+  showBot();
+});
+showBot();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 </body>
