@@ -99,19 +99,11 @@ details p{margin:4px 0 14px}
 </main>
 <script type="module">
 const LIB = './lib/mediabunny.mjs';
-const MAX_RATE = 10e6;     // video + audio, bit sesaat
+const MAX_RATE = 11.32e6;  // video + audio, sama seperti versi Mac (fail 23.3 MB)
 const MAX_BYTES = 60e6;    // setiap bahagian
-const AUDIO_RATE = 128e3;
+const AUDIO_RATE = 96e3;
 
 const $ = id => document.getElementById(id);
-// WhatsApp iPhone didapati tidak memampatkan semula H.264 Baseline (diuji 720p, 1.9 Mbps),
-// tapi memampatkan profil High. Penukar ini sentiasa minta High, jadi tukar di sini.
-const baseline = c => ({ ...c, codec: c.codec.replace(/^avc1\.[0-9a-f]{4}/i, 'avc1.42E0') });
-if (window.VideoEncoder) {
-  const supported = VideoEncoder.isConfigSupported.bind(VideoEncoder), configure = VideoEncoder.prototype.configure;
-  VideoEncoder.isConfigSupported = c => supported(baseline(c));
-  VideoEncoder.prototype.configure = function (c) { return configure.call(this, baseline(c)); };
-}
 const libReady = import(LIB);
 libReady.catch(() => fail('Tak dapat muatkan penukar video. Semak internet, kemudian buka semula.'));
 
@@ -238,7 +230,7 @@ $('go').addEventListener('click', async () => {
           frameRate: meta.fps > 31 ? 30 : undefined,
           keyFrameInterval: 2, forceTranscode: true, allowTransformationMetadata: false,
         },
-        audio: p.mute ? { discard: true } : { codec: 'aac', bitrate: AUDIO_RATE },
+        audio: p.mute ? { discard: true } : { codec: 'aac', bitrate: AUDIO_RATE, numberOfChannels: 2, sampleRate: 48000 },
         tags: {},             // buang metadata, termasuk lokasi
         showWarnings: false,
       });
