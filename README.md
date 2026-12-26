@@ -8,4 +8,4 @@ Terbit: GitHub → Settings → Pages → Deploy from a branch → `main`, `/ (r
 
 ## Bot (pilihan, untuk Forward)
 
-`worker/worker.js` ialah Cloudflare Worker yang menghantar video ke chat WhatsApp pemilik melalui WhatsApp Cloud API rasmi. Ia perlukan empat rahsia: `WA_TOKEN`, `PHONE_ID`, `TO` (nombor penerima, format antarabangsa tanpa +) dan `KUNCI` (kata kunci rawak yang juga diisi dalam app). Jangan simpan rahsia dalam repo ini.
+App boleh menghantar video ke chat WhatsApp pemilik terus melalui WhatsApp Cloud API rasmi. Isi Phone number ID, nombor WhatsApp dan token dalam "Sambungan bot". Semuanya disimpan dalam telefon sahaja; jangan simpan token dalam repo ini.

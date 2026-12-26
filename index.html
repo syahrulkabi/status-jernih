@@ -107,8 +107,10 @@ details p{margin:4px 0 14px}
       <details id="setup">
         <summary>Sambungan bot</summary>
         <form id="link">
-          <label class="field">Alamat Cloudflare<input id="url" type="url" placeholder="https://nama.workers.dev" autocomplete="off"></label>
-          <label class="field">Kunci<input id="key" type="password" autocomplete="off"></label>
+          <label class="field">Phone number ID<input id="pid" inputmode="numeric" autocomplete="off"></label>
+          <label class="field">Nombor WhatsApp kau<input id="to" type="tel" placeholder="60123456789" autocomplete="off"></label>
+          <label class="field">Token<input id="token" type="password" autocomplete="off"></label>
+          <p class="info">Disimpan dalam telefon ini sahaja, dan dihantar hanya kepada Meta.</p>
           <button>Simpan sambungan</button>
           <p class="info" id="linked" role="status"></p>
         </form>
@@ -124,8 +126,8 @@ const BOT_BYTES = 15.8e6;  // had video WhatsApp Cloud API ialah 16 MB
 const AUDIO_RATE = 96e3;
 
 const $ = id => document.getElementById(id);
-let bot = null;             // { url, key } bila bot disambungkan
-try { bot = JSON.parse(localStorage.getItem('sj-bot')); } catch {}
+let bot = null;             // { pid, to, token, phone } bila bot disambungkan
+try { const b = JSON.parse(localStorage.getItem('sj-bot')); if (b?.token) bot = b; } catch {}
 
 // Meta minta profil Main untuk video yang dihantar oleh bot; penukar ini sentiasa minta High.
 if (window.VideoEncoder) {
@@ -302,7 +304,7 @@ function addResult(blob, name, p) {
     $('saved').textContent = '';
     if (bot) {
       b.disabled = true; b.textContent = 'Menghantar…';
-      try { await callBot('/hantar', blob); b.textContent = 'Dihantar'; $('saved').textContent = 'Buka chat bot dalam WhatsApp, kemudian Forward ke My status.'; }
+      try { await sendVideo(blob); b.textContent = 'Dihantar'; $('saved').textContent = 'Buka chat bot dalam WhatsApp, kemudian Forward ke My status.'; }
       catch (x) { b.textContent = 'Cuba lagi'; b.disabled = false; $('saved').textContent = x.message; }
       return;
     }
@@ -316,33 +318,46 @@ function addResult(blob, name, p) {
   $('list').append(row);
   $('done').hidden = false;
 }
-async function callBot(path, body, to = bot) {
+/** WhatsApp Cloud API rasmi, terus dari telefon. */
+async function graph(to, path, init = {}) {
   let r;
-  try { r = await fetch(new URL(path, to.url), { method: 'POST', body, headers: { 'x-kunci': to.key, 'content-type': 'video/mp4' } }); }
-  catch { throw new Error('Tak dapat hubungi Cloudflare. Semak internet dan alamat.'); }
+  try { r = await fetch('https://graph.facebook.com/v27.0/' + to.pid + path, { ...init, headers: { authorization: 'Bearer ' + to.token, ...init.headers } }); }
+  catch { throw new Error('Tak dapat hubungi Meta. Semak internet dan cuba lagi.'); }
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j.ralat || 'Penghantaran gagal (' + r.status + ').');
-  return j;
+  if (r.ok) return j;
+  const code = j.error?.code;
+  throw new Error(code === 190 ? 'Token salah atau dah tamat. Buat token baru di Meta.'
+    : code === 131030 ? 'Nombor kau belum disahkan dalam senarai penerima di Meta.'
+    : 'Meta: ' + (j.error?.message || 'ralat ' + r.status));
+}
+async function sendVideo(blob) {
+  const form = new FormData();
+  form.set('messaging_product', 'whatsapp');
+  form.set('type', 'video/mp4');
+  form.set('file', blob, 'status.mp4');
+  const { id } = await graph(bot, '/media', { method: 'POST', body: form });
+  await graph(bot, '/messages', { method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ messaging_product: 'whatsapp', recipient_type: 'individual', to: bot.to, type: 'video', video: { id } }) });
 }
 function showBot() {
   if (bot?.phone) $('chat').href = 'https://wa.me/' + bot.phone + '?text=hai'; else $('chat').removeAttribute('href');
   $('viaBot').hidden = !bot; $('viaShare').hidden = !!bot;
-  if (!meta && !busy) $('info').textContent = bot ? 'Video ditukar dalam telefon ini. Bila kau tekan hantar, ia lalu Cloudflare dan Meta ke chat kau.' : 'Video ditukar dalam telefon ini sahaja. Tiada apa dimuat naik.';
-  $('url').value = bot?.url || ''; $('key').value = bot?.key || '';
+  if (!meta && !busy) $('info').textContent = bot ? 'Video ditukar dalam telefon ini. Bila kau tekan hantar, ia lalu Meta ke chat kau.' : 'Video ditukar dalam telefon ini sahaja. Tiada apa dimuat naik.';
+  for (const k of ['pid', 'to', 'token']) $(k).value = bot?.[k] || '';
   showPlan();
 }
 $('link').addEventListener('submit', async e => {
   e.preventDefault();
   if (busy) return;
-  const next = { url: $('url').value.trim(), key: $('key').value.trim() };
-  if (!next.url && !next.key) {
+  const next = { pid: $('pid').value.replace(/\D/g, ''), to: $('to').value.replace(/\D/g, '').replace(/^0/, '60'), token: $('token').value.trim() };
+  if (!next.pid && !next.to && !next.token) {
     bot = null; try { localStorage.removeItem('sj-bot'); } catch {}
     $('linked').textContent = 'Sambungan dibuang.';
   } else {
     $('linked').textContent = 'Menyemak…';
     try {
-      if (!next.url.startsWith('https://') || !next.key) throw new Error('Isi alamat https dan kunci.');
-      next.phone = (await callBot('/semak', null, next)).bot || '';
+      if (!next.pid || !next.to || !next.token) throw new Error('Isi ketiga-tiga kotak.');
+      next.phone = ((await graph(next, '?fields=display_phone_number')).display_phone_number || '').replace(/\D/g, '');
     } catch (x) { $('linked').textContent = x.message; return; }
     bot = next; try { localStorage.setItem('sj-bot', JSON.stringify(bot)); } catch {}
     $('linked').textContent = 'Bersambung. Tukar video semula untuk hantar melalui bot.';
