@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<title>Status Jernih</title>
+<meta name="description" content="Sediakan video 1080p untuk WhatsApp Status, terus dalam telefon.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="Status Jernih">
+<meta name="theme-color" content="#ffd21f" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1b1608" media="(prefers-color-scheme: dark)">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffd21f,#1b1608);--ink:light-dark(#1c1606,#fff1bd);--soft:light-dark(#5c4a08,#c9b679);--panel:light-dark(#fff6d1,#2b2412);--hot:light-dark(#d5270f,#ff6a4d);--hotink:light-dark(#fff,#1b0a04);--frame:light-dark(#120e04,#3a300f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.45 "Familjen Grotesk",system-ui,sans-serif;overflow-x:clip}
+main{max-width:900px;margin:auto;padding:calc(20px + env(safe-area-inset-top)) 16px calc(48px + env(safe-area-inset-bottom));display:grid;gap:22px}
+h1{font-size:34px;line-height:1.05;margin:0;letter-spacing:-.02em}
+h2{font-size:21px;line-height:1.2;margin:0 0 10px}
+p{margin:0}
+.frame{position:relative;display:block;width:min(100%,calc(52vh*9/16),340px);min-width:210px;aspect-ratio:9/16;margin:auto;background:var(--frame);color:#fff1bd;border-radius:26px;overflow:hidden;cursor:pointer}
+.frame:focus-within{outline:3px solid var(--hot);outline-offset:3px}
+.frame input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.frame video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.segs{position:absolute;top:12px;left:12px;right:12px;display:flex;gap:4px;z-index:2;pointer-events:none}
+.segs i{flex:1;height:4px;border-radius:4px;background:#fff6;overflow:hidden}
+.segs b{display:block;height:100%;width:0;background:#fff}
+.empty{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:12px;text-align:center;padding:20px;pointer-events:none;font-size:20px;line-height:1.2}
+.pct{position:absolute;inset:0;display:grid;place-items:center;background:#120e04a8;font-size:56px;font-weight:700;pointer-events:none;font-variant-numeric:tabular-nums}
+.side{display:grid;gap:18px;align-content:start}
+fieldset{border:0;margin:0;padding:0}
+legend{padding:0;margin-bottom:8px}
+.pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--panel);border-radius:14px;padding:4px}
+.pick label{position:relative;display:grid;place-items:center;min-height:44px;border-radius:11px;cursor:pointer}
+.pick input{position:absolute;opacity:0}
+.pick label:has(:checked){background:var(--ink);color:var(--bg)}
+.pick label:has(:focus-visible){outline:3px solid var(--hot)}
+.tick{display:flex;gap:12px;align-items:center;min-height:44px;cursor:pointer}
+.tick input{width:24px;height:24px;accent-color:var(--hot);flex:none}
+button,.btn{font:inherit;font-weight:700;min-height:52px;border:0;border-radius:14px;padding:10px 18px;cursor:pointer;background:var(--ink);color:var(--bg);text-decoration:none;display:grid;place-items:center;text-align:center}
+#go{background:var(--hot);color:var(--hotink);font-size:20px;min-height:58px;width:100%}
+button:disabled{opacity:.45;cursor:default}
+:is(button,.btn,.tick input):focus-visible{outline:3px solid var(--hot);outline-offset:3px}
+.info{color:var(--soft)}
+.err{background:var(--panel);border-radius:14px;padding:14px;color:var(--hot)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 0;border-top:2px solid var(--ink)}
+.row span{display:block;color:var(--soft);font-size:15px}
+ol{margin:0 0 16px;padding-left:22px;display:grid;gap:8px}
+summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700;text-decoration:underline;text-underline-offset:4px}
+summary:focus-visible{outline:3px solid var(--hot)}
+details p{margin:4px 0 14px}
+@media(min-width:720px){main{grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:28px 48px;padding-top:40px}h1{grid-column:1/-1;font-size:44px}.frame{width:100%}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Status Jernih</h1>
+  <label class="frame">
+    <input id="file" type="file" accept="video/*" aria-label="Pilih video">
+    <video id="view" muted loop playsinline autoplay hidden></video>
+    <span class="segs" id="segs"><i><b></b></i></span>
+    <span class="empty" id="empty">
+      <svg width="64" height="64" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" aria-hidden="true"><circle cx="32" cy="32" r="28" stroke-dasharray="50 8.6"/><path d="M32 21v22M21 32h22"/></svg>
+      Tekan untuk pilih video
+    </span>
+    <span class="pct" id="pct" hidden>0%</span>
+  </label>
+  <div class="side">
+    <p class="info" id="info">Video ditukar dalam telefon ini sahaja. Tiada apa dimuat naik.</p>
+    <fieldset id="opts">
+      <legend>Panjang setiap status</legend>
+      <div class="pick">
+        <label><input type="radio" name="len" value="30" id="l30">30 saat</label>
+        <label><input type="radio" name="len" value="60" id="l60">60 saat</label>
+        <label><input type="radio" name="len" value="90" id="l90" checked>90 saat</label>
+      </div>
+      <label class="tick"><input type="checkbox" id="mute">Buang bunyi</label>
+    </fieldset>
+    <button id="go" disabled>Jernihkan</button>
+    <button id="stop" hidden>Batal</button>
+    <p class="err" id="err" role="alert" hidden></p>
+    <section id="done" hidden>
+      <h2>Siap untuk WhatsApp</h2>
+      <div id="list"></div>
+      <p class="info" id="saved" role="status"></p>
+    </section>
+    <section>
+      <h2>Terus ke Status</h2>
+      <ol>
+        <li>Tekan Kongsi, pilih WhatsApp.</li>
+        <li>Pilih My status, kemudian hantar.</li>
+      </ol>
+    </section>
+  </div>
+</main>
+<script type="module">
+const LIB = './lib/mediabunny.mjs';
+const MAX_RATE = 10e6;     // video + audio, bit sesaat
+const MAX_BYTES = 60e6;    // setiap bahagian
+const AUDIO_RATE = 128e3;
+
+const $ = id => document.getElementById(id);
+// WhatsApp iPhone didapati tidak memampatkan semula H.264 Baseline (diuji 720p, 1.9 Mbps),
+// tapi memampatkan profil High. Penukar ini sentiasa minta High, jadi tukar di sini.
+const baseline = c => ({ ...c, codec: c.codec.replace(/^avc1\.[0-9a-f]{4}/i, 'avc1.42E0') });
+if (window.VideoEncoder) {
+  const supported = VideoEncoder.isConfigSupported.bind(VideoEncoder), configure = VideoEncoder.prototype.configure;
+  VideoEncoder.isConfigSupported = c => supported(baseline(c));
+  VideoEncoder.prototype.configure = function (c) { return configure.call(this, baseline(c)); };
+}
+const libReady = import(LIB);
+libReady.catch(() => fail('Tak dapat muatkan penukar video. Semak internet, kemudian buka semula.'));
+
+let file, meta, viewUrl, job, stopped = false, busy = false;
+let saver = null;   // menu kongsi telefon, kalau ada
+
+const asFile = (blob, name) => new File([blob], name, { type: 'video/mp4' });
+if (navigator.canShare?.({ files: [asFile(new Blob(['x']), 'x.mp4')] })) {
+  saver = (blob, name) => navigator.share({ files: [asFile(blob, name)] });
+}
+function download(blob, name) {
+  const a = document.createElement('a'), url = URL.createObjectURL(blob);
+  a.href = url; a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
+try {
+  const old = JSON.parse(localStorage.getItem('sj') || '{}');
+  if ([30, 60, 90].includes(old.len)) $('l' + old.len).checked = true;
+  $('mute').checked = !!old.mute;
+} catch {}
+const options = () => ({ len: +document.querySelector('[name=len]:checked').value, mute: $('mute').checked });
+$('opts').addEventListener('change', () => {
+  try { localStorage.setItem('sj', JSON.stringify(options())); } catch {}
+  showPlan();
+});
+
+function fail(text) { $('err').textContent = text; $('err').hidden = !text; }
+const mb = n => (n / 1e6).toFixed(1) + ' MB';
+
+/** Bahagi sama rata, dan pilih saiz ikut bitrate yang muat. */
+function plan() {
+  const { len, mute } = options();
+  const count = Math.max(1, Math.ceil((meta.duration - 0.05) / len));
+  const each = Math.min(len, meta.duration / count);
+  const rate = Math.min(MAX_RATE, MAX_BYTES * 8 * 0.95 / each) - (mute || !meta.audio ? 0 : AUDIO_RATE);
+  const side = rate >= 3.5e6 ? 1080 : 720;
+  const k = Math.min(1, side / Math.min(meta.w, meta.h), side * 16 / 9 / Math.max(meta.w, meta.h));
+  const even = v => Math.max(2, Math.round(v * k / 2) * 2);
+  return { count, each, rate: Math.round(rate), w: even(meta.w), h: even(meta.h), mute };
+}
+
+function segments(count, index = 0, part = 0) {
+  $('segs').replaceChildren(...Array.from({ length: count }, (_, i) => {
+    const s = document.createElement('i'), b = document.createElement('b');
+    b.style.width = (i < index ? 100 : i === index ? part * 100 : 0) + '%';
+    s.append(b);
+    return s;
+  }));
+}
+
+function showPlan() {
+  if (!meta || busy) return;
+  const p = plan();
+  segments(p.count);
+  $('info').textContent = `${meta.w}×${meta.h}, ${Math.round(meta.duration)} saat. Akan jadi ${p.count} video ${p.w}×${p.h}, ${(p.rate / 1e6).toFixed(1)} Mbps.`;
+}
+
+async function open(source) {
+  const M = await libReady;
+  return new M.Input({ source: new M.BlobSource(source), formats: M.ALL_FORMATS });
+}
+
+$('file').addEventListener('change', async e => {
+  const picked = e.target.files[0];
+  if (!picked || busy) return;
+  fail(''); meta = null; $('go').disabled = true;
+  $('done').hidden = true; $('list').replaceChildren();
+  $('info').textContent = 'Membaca video…';
+  file = picked;
+  if (viewUrl) URL.revokeObjectURL(viewUrl);
+  viewUrl = URL.createObjectURL(file);
+  $('view').src = viewUrl; $('view').hidden = false; $('empty').hidden = true;
+  try {
+    const input = await open(file);
+    const v = await input.getPrimaryVideoTrack();
+    if (!v) throw new Error('Fail ini tiada video.');
+    if (!await v.canDecode()) throw new Error('Pelayar ini tak boleh baca format video ini. Kemas kini iOS atau cuba Safari.');
+    const found = {
+      duration: await input.computeDuration(),
+      w: await v.getDisplayWidth(), h: await v.getDisplayHeight(),
+      fps: (await v.computePacketStats(120)).averagePacketRate,
+      audio: !!await input.getPrimaryAudioTrack(),
+    };
+    if (file !== picked) return;   // pengguna dah pilih video lain
+    meta = found;
+    showPlan();
+    $('go').disabled = false;
+  } catch (x) {
+    if (file !== picked) return;
+    $('info').textContent = '';
+    fail(x.message || 'Tak dapat baca video ini.');
+  }
+});
+
+function setBusy(on) {
+  busy = on;
+  $('go').hidden = on; $('stop').hidden = !on; $('pct').hidden = !on;
+  $('opts').disabled = on; $('file').disabled = on;
+  if (on) $('view').pause(); else $('view').play().catch(() => {});
+}
+
+$('stop').addEventListener('click', () => { stopped = true; job?.cancel(); });
+
+$('go').addEventListener('click', async () => {
+  if (!meta || busy) return;
+  const p = plan(), base = file.name.replace(/\.[^.]+$/, '');
+  let awake = null;
+  stopped = false; fail(''); setBusy(true);
+  $('done').hidden = true; $('list').replaceChildren(); $('saved').textContent = '';
+  $('info').textContent = 'Jangan tutup skrin atau tukar app sampai siap.';
+  try { awake = await navigator.wakeLock?.request('screen'); } catch {}
+  try {
+    const M = await libReady;
+    for (let i = 0; i < p.count; i++) {
+      const target = new M.BufferTarget();
+      job = await M.Conversion.init({
+        input: await open(file),
+        output: new M.Output({ format: new M.Mp4OutputFormat({ fastStart: 'in-memory' }), target }),
+        tracks: 'primary',
+        trim: { start: i * p.each, end: Math.min(meta.duration, (i + 1) * p.each) },
+        video: {
+          codec: 'avc', width: p.w, height: p.h, fit: 'contain', bitrate: p.rate,
+          frameRate: meta.fps > 31 ? 30 : undefined,
+          keyFrameInterval: 2, forceTranscode: true, allowTransformationMetadata: false,
+        },
+        audio: p.mute ? { discard: true } : { codec: 'aac', bitrate: AUDIO_RATE },
+        tags: {},             // buang metadata, termasuk lokasi
+        showWarnings: false,
+      });
+      const lost = job.discardedTracks.filter(t => t.reason !== 'discarded_by_user');
+      if (!job.isValid || lost.some(t => t.track.type === 'video')) {
+        throw new Error('Telefon ini tak boleh hasilkan video H.264. Kemas kini iOS ke versi terbaru.');
+      }
+      if (lost.some(t => t.track.type === 'audio')) fail('Bunyi tak dapat ditukar pada telefon ini, jadi video ini senyap.');
+      job.onProgress = f => {
+        segments(p.count, i, f);
+        $('pct').textContent = Math.floor((i + f) / p.count * 100) + '%';
+      };
+      if (stopped) throw new Error('batal');
+      await job.execute();
+      addResult(new Blob([target.buffer], { type: 'video/mp4' }), `${base}-status${p.count > 1 ? '-' + (i + 1) : ''}.mp4`, p);
+    }
+    segments(p.count, p.count);
+    $('info').textContent = 'Semua siap.';
+  } catch (x) {
+    segments(p.count);
+    $('info').textContent = stopped ? 'Dibatalkan.' : '';
+    if (!stopped) fail('Penukaran gagal: ' + (x.message || 'ralat tak diketahui') + '. Cuba pilih 30 saat.');
+  } finally {
+    job = null; awake?.release?.(); $('pct').textContent = '0%'; setBusy(false);
+  }
+});
+
+function addResult(blob, name, p) {
+  const row = document.createElement('div'), text = document.createElement('div'), sub = document.createElement('span'), b = document.createElement('button');
+  row.className = 'row';
+  text.textContent = name;
+  sub.textContent = `${p.w}×${p.h}, ${mb(blob.size)}`;
+  text.append(sub);
+  b.textContent = saver ? 'Kongsi' : 'Muat turun';
+  b.addEventListener('click', async () => {
+    $('saved').textContent = '';
+    if (!saver) return download(blob, name);
+    b.disabled = true;
+    try { await saver(blob, name); $('saved').textContent = 'Dah dikongsi. Semak Status dalam WhatsApp.'; }
+    catch (x) { if (x.name !== 'AbortError') { download(blob, name); $('saved').textContent = 'Menu kongsi tak dapat dibuka, jadi video dimuat turun.'; } }
+    b.disabled = false;
+  });
+  row.append(text, b);
+  $('list').append(row);
+  $('done').hidden = false;
+}
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
